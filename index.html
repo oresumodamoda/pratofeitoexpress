@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>PRATO FEITO EXPRESS</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+body { margin:0; font-family:Arial; background:#f2f2f2; }
+
+header {
+  background:#ff4d00;
+  color:#fff;
+  text-align:center;
+  padding:15px;
+  font-size:22px;
+  font-weight:bold;
+}
+
+/* BANNER */
+.banner {
+  height:200px;
+  background:url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80') center/cover no-repeat;
+}
+
+/* INSTAGRAM */
+.instagram {
+  background:#fff;
+  text-align:center;
+  padding:10px;
+  font-weight:bold;
+}
+
+.instagram a {
+  color:#E1306C;
+  text-decoration:none;
+}
+
+/* MAPA */
+#map { height:300px; }
+
+/* CONTAINER */
+.container { padding:15px; }
+
+input {
+  width:100%;
+  padding:12px;
+  margin-bottom:10px;
+  border-radius:8px;
+  border:1px solid #ccc;
+}
+
+button {
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:8px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+/* BOTÕES */
+.btn-pay { background:#ff4d00; color:#fff; margin-bottom:10px; }
+.btn-main { background:#28a745; color:#fff; }
+.btn-location { background:#007bff; color:#fff; margin-bottom:10px; }
+
+/* CARD */
+.card {
+  background:#fff;
+  border-radius:10px;
+  padding:10px;
+  margin-top:10px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.1);
+}
+
+.card img {
+  width:100%;
+  border-radius:8px;
+}
+
+.whats {
+  display:block;
+  background:#25D366;
+  color:#fff;
+  text-align:center;
+  padding:10px;
+  border-radius:6px;
+  margin-top:8px;
+  text-decoration:none;
+}
+
+/* CTA FINAL (CORRIGIDO) */
+.cta {
+  position: relative;
+  height: 360px;
+  background-image: url('https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80');
+  background-size: cover;
+  background-position: center;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+}
+
+.cta-overlay {
+  position:absolute;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.7);
+  top:0;
+  left:0;
+}
+
+.cta-content {
+  position:relative;
+  z-index:2;
+  color:#fff;
+  padding:20px;
+}
+
+.cta h1 {
+  font-size:34px;
+  margin:0;
+}
+
+.cta h2 {
+  font-size:50px;
+  margin:5px 0;
+  color:#ffcc00;
+  font-weight:bold;
+}
+
+.cta p {
+  font-size:18px;
+  margin:10px 0 20px;
+}
+
+.cta-btn {
+  background:#ff4d00;
+  color:white;
+  padding:14px 25px;
+  border-radius:8px;
+  text-decoration:none;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>🍛 PRATO FEITO EXPRESS</header>
+
+<div class="banner"></div>
+
+<div class="instagram">
+📸 <a href="https://instagram.com/pratofeitoexpress" target="_blank">
+Siga @pratofeitoexpress
+</a>
+</div>
+
+<div id="map"></div>
+
+<div class="container">
+
+<a href="https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=1560950cd72348dba3239769c9cac13e" target="_blank">
+<button class="btn-pay">🚀 ASSINAR POR R$9,90/MÊS</button>
+</a>
+
+<p><strong>Cadastre seu prato e comece a vender:</strong></p>
+
+<button class="btn-location" onclick="pegarLocalizacao()">📍 Usar minha localização</button>
+
+<input id="nome" placeholder="Nome do estabelecimento">
+<input id="foto" placeholder="URL da foto do prato">
+<input id="preco" placeholder="Preço">
+<input id="whatsapp" placeholder="WhatsApp (5511999999999)">
+<input id="lat" placeholder="Latitude">
+<input id="lng" placeholder="Longitude">
+
+<button class="btn-main" onclick="addAnuncio()">PUBLICAR AGORA</button>
+
+<h3>🍽️ Comidas disponíveis</h3>
+<div id="lista"></div>
+
+</div>
+
+<!-- CTA FINAL -->
+<div class="cta">
+  <div class="cta-overlay"></div>
+  <div class="cta-content">
+    <h1>ONDE TEM COMIDA</h1>
+    <h2>TÁ NO MAPA!</h2>
+    <p>Descubra pratos perto de você ou anuncie agora</p>
+    <a href="https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=1560950cd72348dba3239769c9cac13e" target="_blank" class="cta-btn">
+      🚀 ANUNCIAR AGORA
+    </a>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+let anuncios = JSON.parse(localStorage.getItem("anuncios")) || [];
+
+const map = L.map('map').setView([-23.55, -46.63], 12);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+function render() {
+  lista.innerHTML = "";
+
+  anuncios.forEach(a => {
+    lista.innerHTML += `
+    <div class="card">
+      <img src="${a.foto}">
+      <strong>${a.nome}</strong><br>
+      💰 ${a.preco}
+      <a class="whats" href="https://wa.me/${a.whatsapp}" target="_blank">
+      📲 Pedir
+      </a>
+    </div>`;
+
+    const marker = L.marker([a.lat, a.lng]).addTo(map);
+    marker.bindPopup(`<b>${a.nome}</b><br>${a.preco}`);
+  });
+}
+
+function addAnuncio() {
+  const novo = {
+    nome: nome.value,
+    foto: foto.value,
+    preco: preco.value,
+    whatsapp: whatsapp.value,
+    lat: parseFloat(lat.value),
+    lng: parseFloat(lng.value)
+  };
+
+  anuncios.push(novo);
+  localStorage.setItem("anuncios", JSON.stringify(anuncios));
+
+  alert("Anúncio publicado!");
+  location.reload();
+}
+
+function pegarLocalizacao() {
+  navigator.geolocation.getCurrentPosition(pos => {
+    lat.value = pos.coords.latitude;
+    lng.value = pos.coords.longitude;
+    map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
